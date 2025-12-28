@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>32x32 Minecraft Matris Editörü</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: #2c3e50;
+            color: white;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            background: #34495e;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .canvas-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        #canvas {
+            border: 2px solid #95a5a6;
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            justify-content: center;
+        }
+        .color-picker-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="color"] {
+            width: 80px;
+            height: 80px;
+            border: 3px solid #95a5a6;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button {
+            padding: 12px 24px;
+            width: 100%;
+            font-size: 14px;
+            cursor: pointer;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        .clear-btn {
+            background: #e74c3c;
+        }
+        .clear-btn:hover {
+            background: #c0392b;
+        }
+        .upload-btn {
+            background: #9b59b6;
+        }
+        .upload-btn:hover {
+            background: #8e44ad;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        h1 {
+            margin-bottom: 20px;
+            color: #ecf0f1;
+        }
+        .info {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #bdc3c7;
+            text-align: center;
+            max-width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="canvas-wrapper">
+            <h1>🎨 Minecraft Pixel Art</h1>
+            <canvas id="canvas" width="32" height="32"></canvas>
+            <div class="info">
+                🖱️ Sol tık: Çiz<br>
+                🖱️ Sağ tık: Sil
+            </div>
+        </div>
+        <div class="controls">
+            <div class="color-picker-wrapper">
+                <label>Renk Seçin</label>
+                <input type="color" id="colorPicker" value="#000000">
+            </div>
+            <input type="file" id="fileInput" accept="image/*">
+            <button onclick="document.getElementById('fileInput').click()" class="upload-btn">📁 Dosya Yükle</button>
+            <button onclick="generateMatrix()">🔨 Matrisi Kopyala</button>
+            <button onclick="downloadPNG()">💾 PNG İndir</button>
+            <button onclick="clearCanvas()" class="clear-btn">🗑️ Temizle</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const colorPicker = document.getElementById('colorPicker');
+        const fileInput = document.getElementById('fileInput');
+        const scale = 16;
+        
+        canvas.style.width = (32 * scale) + 'px';
+        canvas.style.height = (32 * scale) + 'px';
+        
+        // Canvas'ı beyaz ile başlat
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, 32, 32);
+        
+        let isDrawing = false;
+        let isErasing = false;
+
+        // Minecraft blok renkleri (RGB değerleri)
+        const MINECRAFT_COLORS = {
+            1: [233, 236, 236],  // white
+            2: [144, 144, 144],  // light_gray
+            3: [77, 77, 77],     // gray
+            4: [20, 21, 25],     // black
+            5: [96, 60, 32],     // brown
+            6: [142, 33, 33],    // red
+            7: [225, 97, 0],     // orange
+            8: [241, 175, 21],   // yellow
+            9: [94, 169, 24],    // lime
+            10: [73, 91, 36],    // green
+            11: [21, 119, 136],  // cyan
+            12: [36, 137, 199],  // light_blue
+            13: [45, 47, 143],   // blue
+            14: [100, 32, 156],  // purple
+            15: [169, 48, 159],  // magenta
+            16: [214, 101, 143]  // pink
+        };
+
+        function getPixelPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor((e.clientX - rect.left) / scale);
+            const y = Math.floor((e.clientY - rect.top) / scale);
+            return { x, y };
+        }
+
+        function drawPixel(x, y) {
+            if (x >= 0 && x < 32 && y >= 0 && y < 32) {
+                ctx.fillStyle = colorPicker.value;
+                ctx.fillRect(x, y, 1, 1);
+            }
+        }
+
+        function erasePixel(x, y) {
+            if (x >= 0 && x < 32 && y >= 0 && y < 32) {
+                ctx.fillStyle = 'white';
+                ctx.fillRect(x, y, 1, 1);
+            }
+        }
+
+        // Sağ tık menüsünü engelle
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            const pos = getPixelPos(e);
+            if (e.button === 0) { // Sol tık
+                isDrawing = true;
+                isErasing = false;
+                drawPixel(pos.x, pos.y);
+            } else if (e.button === 2) { // Sağ tık
+                isErasing = true;
+                isDrawing = false;
+                erasePixel(pos.x, pos.y);
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const pos = getPixelPos(e);
+            if (isDrawing) {
+                drawPixel(pos.x, pos.y);
+            } else if (isErasing) {
+                erasePixel(pos.x, pos.y);
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isDrawing = false;
+            isErasing = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isDrawing = false;
+            isErasing = false;
+        });
+
+        // Dosya yükleme
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    // Resmi 32x32'ye yeniden boyutlandır ve canvas'a çiz
+                    ctx.clearRect(0, 0, 32, 32);
+                    ctx.drawImage(img, 0, 0, 32, 32);
+                    
+                    const Toast = Swal.mixin({
+                        toast: true,
+                        position: "top-end",
+                        showConfirmButton: false,
+                        timer: 1000,
+                        timerProgressBar: true,
+                        didOpen: (toast) => {
+                            toast.onmouseenter = Swal.stopTimer;
+                            toast.onmouseleave = Swal.resumeTimer;
+                        }
+                    });
+                    Toast.fire({
+                        icon: "success",
+                        title: "Dosya yüklendi!"
+                    });
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+            
+            // Input'u sıfırla (aynı dosyayı tekrar yükleyebilmek için)
+            e.target.value = '';
+        });
+
+        function clearCanvas() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, 32, 32);
+        }
+
+        function downloadPNG() {
+            const link = document.createElement('a');
+            link.download = 'minecraft_32x32.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        function rgbDistance(r1, g1, b1, r2, g2, b2) {
+            return Math.sqrt(
+                Math.pow(r1 - r2, 2) +
+                Math.pow(g1 - g2, 2) +
+                Math.pow(b1 - b2, 2)
+            );
+        }
+
+        function findClosestBlock(r, g, b) {
+            let minDist = Infinity;
+            let closestBlock = 1;
+            
+            for (let blockId in MINECRAFT_COLORS) {
+                const [br, bg, bb] = MINECRAFT_COLORS[blockId];
+                const dist = rgbDistance(r, g, b, br, bg, bb);
+                if (dist < minDist) {
+                    minDist = dist;
+                    closestBlock = parseInt(blockId);
+                }
+            }
+            return closestBlock;
+        }
+
+        function generateMatrix() {
+            const imageData = ctx.getImageData(0, 0, 32, 32);
+            const pixels = imageData.data;
+            const matrix = [];
+            
+            // Sol alt köşeden başlayarak yukarı doğru git (y'yi ters çevir)
+            for (let y = 31; y >= 0; y--) {
+                for (let x = 0; x < 32; x++) {
+                    const i = (y * 32 + x) * 4;
+                    const r = pixels[i];
+                    const g = pixels[i + 1];
+                    const b = pixels[i + 2];
+                    
+                    const blockId = findClosestBlock(r, g, b);
+                    matrix.push(blockId);
+                }
+            }
+            
+            // Python listesi formatında oluştur
+            const matrixText = 'resim_matrisi = ' + JSON.stringify(matrix, null, 0);
+            
+            // Panoya kopyala
+            navigator.clipboard.writeText(matrixText).then(() => {
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: "top-end",
+                    showConfirmButton: false,
+                    timer: 1000,
+                    timerProgressBar: true,
+                    didOpen: (toast) => {
+                        toast.onmouseenter = Swal.stopTimer;
+                        toast.onmouseleave = Swal.resumeTimer;
+                    }
+                });
+                Toast.fire({
+                    icon: "success",
+                    title: "Kopyalandı!"
+                });
+            }).catch(() => {
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: "top-end",
+                    showConfirmButton: false,
+                    timer: 1000,
+                    timerProgressBar: true,
+                    didOpen: (toast) => {
+                        toast.onmouseenter = Swal.stopTimer;
+                        toast.onmouseleave = Swal.resumeTimer;
+                    }
+                });
+                Toast.fire({
+                    icon: "error",
+                    title: "Kopyalama başarısız!"
+                });
+            });
+        }
+    </script>
+</body>
+</html>

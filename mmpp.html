@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MMPP - Yuşa Göverdik</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            max-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            overflow: hidden;
+        }
+        
+        .main-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 950px;
+            width: 100%;
+            max-height: 96vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px 30px;
+            text-align: center;
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .header h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            flex-shrink: 0;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 18px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8f9fa;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab:hover {
+            background: #e9ecef;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            background: white;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 25px 35px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Custom scrollbar */
+        .tab-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .tab-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .tab-content::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+        
+        .tab-content::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+        
+        /* MIDI Converter Styles */
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 35px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+            margin-bottom: 18px;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .upload-area.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+        
+        .upload-icon {
+            font-size: 42px;
+            margin-bottom: 10px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 11px 26px;
+            border-radius: 25px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .output {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .output.show {
+            display: block;
+        }
+        
+        .output h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .code-box {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            max-height: 250px;
+            overflow-y: auto;
+            white-space: pre;
+            cursor: pointer;
+        }
+        
+        .code-box:hover {
+            background: #252525;
+        }
+        
+        .info {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #2196F3;
+            font-size: 13px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Pixel Art Editor Styles */
+        .pixel-editor-wrapper {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: nowrap;
+        }
+        
+        .canvas-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #pixelCanvas {
+            border: 3px solid #667eea;
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+            border-radius: 8px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 190px;
+        }
+        
+        .color-picker-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 14px;
+            background: #f8f9ff;
+            border-radius: 10px;
+        }
+        
+        .color-picker-wrapper label {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        input[type="color"] {
+            width: 70px;
+            height: 70px;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        
+        .pixel-info {
+            margin-top: 12px;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+            padding: 10px;
+            background: #f8f9ff;
+            border-radius: 8px;
+        }
+        
+        .clear-btn {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header">
+            <h1>Minecraft MIDI & Pixelart Painter</h1>
+            <p>MIDI Müzik Dönüştürücü & Pixel Art Editörü</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('midi')">🎵 MIDI Dönüştürücü</button>
+            <button class="tab" onclick="switchTab('pixel')">🎨 Pixel Art Editörü</button>
+        </div>
+        
+        <!-- MIDI Converter Tab -->
+        <div id="midi-tab" class="tab-content active">
+            <div class="info">
+                <strong>ℹ️ Bilgi:</strong> MIDI dosyanızı yükleyin. Program tüm şarkıyı 7 farklı Minecraft enstrümanı kullanarak (harp, bass, bell, flute, chime, guitar, xylophone) en iyi şekilde dönüştürecek.
+            </div>
+            
+            <div class="upload-area" id="midiUploadArea">
+                <div class="upload-icon">📁</div>
+                <p style="font-size: 18px; margin-bottom: 10px;">MIDI dosyanızı buraya sürükleyin</p>
+                <p style="color: #666; font-size: 14px;">veya</p>
+                <button class="btn" onclick="document.getElementById('midiFileInput').click()">Dosya Seç</button>
+                <input type="file" id="midiFileInput" accept=".mid,.midi">
+            </div>
+            
+            <div class="loading" id="midiLoading">
+                <div class="spinner"></div>
+                <p>MIDI dosyası işleniyor...</p>
+            </div>
+            
+            <div id="midiStats" class="stats" style="display: none;"></div>
+            
+            <div class="output" id="midiOutput">
+                <h3>✅ Python Kodu (Kopyalamak için tıklayın)</h3>
+                <div class="code-box" id="midiCodeOutput" onclick="copyMidiCode()"></div>
+            </div>
+        </div>
+        
+        <!-- Pixel Art Editor Tab -->
+        <div id="pixel-tab" class="tab-content">
+            <div class="info">
+                <strong>ℹ️ Bilgi:</strong> 32x32 pixel art oluşturun. Çizimleriniz Minecraft bloklarına otomatik olarak dönüştürülecek.
+            </div>
+            
+            <div class="pixel-editor-wrapper">
+                <div class="canvas-wrapper">
+                    <canvas id="pixelCanvas" width="32" height="32"></canvas>
+                    <div class="pixel-info">
+                        🖱️ <strong>Sol tık:</strong> Çiz<br>
+                        🖱️ <strong>Sağ tık:</strong> Sil
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <div class="color-picker-wrapper">
+                        <label>Renk Seçin</label>
+                        <input type="color" id="colorPicker" value="#000000">
+                    </div>
+                    
+                    <input type="file" id="imageFileInput" accept="image/*">
+                    <button class="btn upload-btn" onclick="document.getElementById('imageFileInput').click()">📁 Dosya Yükle</button>
+                    <button class="btn" onclick="generateMatrix()">📋 Matrisi Kopyala</button>
+                    <button class="btn" onclick="downloadPNG()">💾 PNG İndir</button>
+                    <button class="btn clear-btn" onclick="clearCanvas()">🗑️ Temizle</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab Switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+        }
+        
+        // ==================== MIDI CONVERTER ====================
+        const MINECRAFT_NOTES = {
+            'harp': {
+                'fad1': 54, 'sol1': 55, 'sold1': 56, 'la1': 57, 'lad1': 58, 'si1': 59,
+                'do2': 60, 'dod2': 61, 're2': 62, 'red2': 63, 'mi2': 64, 'fa2': 65,
+                'fad2': 66, 'sol2': 67, 'sold2': 68, 'la2': 69, 'lad2': 70, 'si2': 71,
+                'do3': 72, 'dod3': 73, 're3': 74, 'red3': 75, 'mi3': 76, 'fa3': 77, 'fad3': 78
+            },
+            'bass': {
+                'fad0': 30, 'sol0': 31, 'sold0': 32, 'la0': 33, 'lad0': 34, 'si0': 35,
+                'do1': 36, 'dod1': 37, 're1': 38, 'red1': 39, 'mi1': 40, 'fa1': 41,
+                'fad1': 42, 'sol1': 43, 'sold1': 44, 'la1': 45, 'lad1': 46, 'si1': 47,
+                'do2': 48, 'dod2': 49, 're2': 50, 'red2': 51, 'mi2': 52, 'fa2': 53, 'fad2': 54
+            },
+            'bell': {
+                'fad3': 78, 'sol3': 79, 'sold3': 80, 'la3': 81, 'lad3': 82, 'si3': 83,
+                'do4': 84, 'dod4': 85, 're4': 86, 'red4': 87, 'mi4': 88, 'fa4': 89,
+                'fad4': 90, 'sol4': 91, 'sold4': 92, 'la4': 93, 'lad4': 94, 'si4': 95,
+                'do5': 96, 'dod5': 97, 're5': 98, 'red5': 99, 'mi5': 100, 'fa5': 101, 'fad5': 102
+            },
+            'flute': {
+                'fad2': 66, 'sol2': 67, 'sold2': 68, 'la2': 69, 'lad2': 70, 'si2': 71,
+                'do3': 72, 'dod3': 73, 're3': 74, 'red3': 75, 'mi3': 76, 'fa3': 77,
+                'fad3': 78, 'sol3': 79, 'sold3': 80, 'la3': 81, 'lad3': 82, 'si3': 83,
+                'do4': 84, 'dod4': 85, 're4': 86, 'red4': 87, 'mi4': 88, 'fa4': 89, 'fad4': 90
+            },
+            'chime': {
+                'fad3': 78, 'sol3': 79, 'sold3': 80, 'la3': 81, 'lad3': 82, 'si3': 83,
+                'do4': 84, 'dod4': 85, 're4': 86, 'red4': 87, 'mi4': 88, 'fa4': 89,
+                'fad4': 90, 'sol4': 91, 'sold4': 92, 'la4': 93, 'lad4': 94, 'si4': 95,
+                'do5': 96, 'dod5': 97, 're5': 98, 'red5': 99, 'mi5': 100, 'fa5': 101, 'fad5': 102
+            },
+            'guitar': {
+                'fad1': 54, 'sol1': 55, 'sold1': 56, 'la1': 57, 'lad1': 58, 'si1': 59,
+                'do2': 60, 'dod2': 61, 're2': 62, 'red2': 63, 'mi2': 64, 'fa2': 65,
+                'fad2': 66, 'sol2': 67, 'sold2': 68, 'la2': 69, 'lad2': 70, 'si2': 71,
+                'do3': 72, 'dod3': 73, 're3': 74, 'red3': 75, 'mi3': 76, 'fa3': 77, 'fad3': 78
+            },
+            'xylophone': {
+                'fad3': 78, 'sol3': 79, 'sold3': 80, 'la3': 81, 'lad3': 82, 'si3': 83,
+                'do4': 84, 'dod4': 85, 're4': 86, 'red4': 87, 'mi4': 88, 'fa4': 89,
+                'fad4': 90, 'sol4': 91, 'sold4': 92, 'la4': 93, 'lad4': 94, 'si4': 95,
+                'do5': 96, 'dod5': 97, 're5': 98, 'red5': 99, 'mi5': 100, 'fa5': 101, 'fad5': 102
+            }
+        };
+
+        const midiUploadArea = document.getElementById('midiUploadArea');
+        const midiFileInput = document.getElementById('midiFileInput');
+
+        midiUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            midiUploadArea.classList.add('dragover');
+        });
+        
+        midiUploadArea.addEventListener('dragleave', () => {
+            midiUploadArea.classList.remove('dragover');
+        });
+        
+        midiUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            midiUploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) handleMidiFile(file);
+        });
+
+        midiFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleMidiFile(file);
+        });
+
+        function findClosestNoteWithInstrument(midiNote) {
+            let bestMatch = { note: 'do2', instrument: 'harp', diff: Infinity };
+            
+            for (const [instrument, notes] of Object.entries(MINECRAFT_NOTES)) {
+                for (const [name, value] of Object.entries(notes)) {
+                    const diff = Math.abs(value - midiNote);
+                    if (diff < bestMatch.diff) {
+                        bestMatch = { note: name, instrument: instrument, diff: diff };
+                    }
+                }
+            }
+            
+            return bestMatch;
+        }
+
+        function readVarLen(view, offset) {
+            let value = 0;
+            let byte;
+            do {
+                byte = view.getUint8(offset.pos++);
+                value = (value << 7) | (byte & 0x7F);
+            } while (byte & 0x80);
+            return value;
+        }
+
+        function parseMIDI(arrayBuffer) {
+            const view = new DataView(arrayBuffer);
+            const pos = { pos: 0 };
+            
+            const header = String.fromCharCode(
+                view.getUint8(0), view.getUint8(1), 
+                view.getUint8(2), view.getUint8(3)
+            );
+            
+            if (header !== 'MThd') {
+                throw new Error('Geçersiz MIDI dosyası');
+            }
+            
+            pos.pos = 8;
+            const trackCount = view.getUint16(pos.pos + 2);
+            const division = view.getUint16(pos.pos + 4);
+            pos.pos += 6;
+            
+            const ticksPerBeat = division & 0x7FFF;
+            const tempoChanges = [];
+            const allNotes = [];
+            
+            const tempPos = { pos: pos.pos };
+            for (let t = 0; t < trackCount; t++) {
+                const trackHeader = String.fromCharCode(
+                    view.getUint8(tempPos.pos), view.getUint8(tempPos.pos + 1),
+                    view.getUint8(tempPos.pos + 2), view.getUint8(tempPos.pos + 3)
+                );
+                tempPos.pos += 4;
+                
+                if (trackHeader !== 'MTrk') continue;
+                
+                const trackLength = view.getUint32(tempPos.pos);
+                tempPos.pos += 4;
+                const trackEnd = tempPos.pos + trackLength;
+                
+                let time = 0;
+                let runningStatus = 0;
+                
+                while (tempPos.pos < trackEnd && tempPos.pos < view.byteLength - 1) {
+                    const deltaTime = readVarLen(view, tempPos);
+                    time += deltaTime;
+                    
+                    let status = view.getUint8(tempPos.pos);
+                    
+                    if (status < 0x80) {
+                        status = runningStatus;
+                        tempPos.pos--;
+                    }
+                    
+                    tempPos.pos++;
+                    runningStatus = status;
+                    
+                    const command = status & 0xF0;
+                    
+                    if (command === 0x90 || command === 0x80) {
+                        tempPos.pos += 2;
+                    } else if (command === 0xB0 || command === 0xE0 || command === 0xA0) {
+                        tempPos.pos += 2;
+                    } else if (command === 0xC0 || command === 0xD0) {
+                        tempPos.pos += 1;
+                    } else if (status === 0xFF) {
+                        const metaType = view.getUint8(tempPos.pos++);
+                        const length = readVarLen(view, tempPos);
+                        
+                        if (metaType === 0x51 && length === 3) {
+                            const tempo = (view.getUint8(tempPos.pos) << 16) | 
+                                         (view.getUint8(tempPos.pos + 1) << 8) | 
+                                         view.getUint8(tempPos.pos + 2);
+                            tempoChanges.push({ tick: time, tempo: tempo });
+                        }
+                        
+                        tempPos.pos += length;
+                    } else if (status === 0xF0 || status === 0xF7) {
+                        const length = readVarLen(view, tempPos);
+                        tempPos.pos += length;
+                    }
+                }
+            }
+            
+            if (tempoChanges.length === 0) {
+                tempoChanges.push({ tick: 0, tempo: 500000 });
+            }
+            
+            tempoChanges.sort((a, b) => a.tick - b.tick);
+            
+            function ticksToSeconds(ticks) {
+                let seconds = 0;
+                let currentTick = 0;
+                
+                for (let i = 0; i < tempoChanges.length; i++) {
+                    const change = tempoChanges[i];
+                    const nextChange = tempoChanges[i + 1];
+                    const endTick = nextChange ? Math.min(nextChange.tick, ticks) : ticks;
+                    
+                    if (endTick > currentTick) {
+                        const tickDiff = endTick - currentTick;
+                        seconds += (tickDiff / ticksPerBeat) * (change.tempo / 1000000);
+                        currentTick = endTick;
+                    }
+                    
+                    if (currentTick >= ticks) break;
+                }
+                
+                return seconds;
+            }
+            
+            for (let t = 0; t < trackCount; t++) {
+                const trackHeader = String.fromCharCode(
+                    view.getUint8(pos.pos), view.getUint8(pos.pos + 1),
+                    view.getUint8(pos.pos + 2), view.getUint8(pos.pos + 3)
+                );
+                pos.pos += 4;
+                
+                if (trackHeader !== 'MTrk') continue;
+                
+                const trackLength = view.getUint32(pos.pos);
+                pos.pos += 4;
+                const trackEnd = pos.pos + trackLength;
+                
+                let time = 0;
+                let runningStatus = 0;
+                
+                while (pos.pos < trackEnd && pos.pos < view.byteLength - 1) {
+                    const deltaTime = readVarLen(view, pos);
+                    time += deltaTime;
+                    
+                    let status = view.getUint8(pos.pos);
+                    
+                    if (status < 0x80) {
+                        status = runningStatus;
+                        pos.pos--;
+                    }
+                    
+                    pos.pos++;
+                    runningStatus = status;
+                    
+                    const command = status & 0xF0;
+                    
+                    if (command === 0x90) {
+                        const note = view.getUint8(pos.pos++);
+                        const velocity = view.getUint8(pos.pos++);
+                        
+                        if (velocity > 0) {
+                            const timeInSeconds = ticksToSeconds(time);
+                            const noteInfo = findClosestNoteWithInstrument(note);
+                            allNotes.push({
+                                note: noteInfo.note,
+                                instrument: noteInfo.instrument,
+                                time: timeInSeconds
+                            });
+                        }
+                    } else if (command === 0x80) {
+                        pos.pos += 2;
+                    } else if (command === 0xB0 || command === 0xE0 || command === 0xA0) {
+                        pos.pos += 2;
+                    } else if (command === 0xC0 || command === 0xD0) {
+                        pos.pos += 1;
+                    } else if (status === 0xFF) {
+                        const metaType = view.getUint8(pos.pos++);
+                        const length = readVarLen(view, pos);
+                        pos.pos += length;
+                    } else if (status === 0xF0 || status === 0xF7) {
+                        const length = readVarLen(view, pos);
+                        pos.pos += length;
+                    }
+                }
+            }
+            
+            return allNotes;
+        }
+
+        async function handleMidiFile(file) {
+            try {
+                document.getElementById('midiLoading').classList.add('show');
+                document.getElementById('midiOutput').classList.remove('show');
+                document.getElementById('midiStats').style.display = 'none';
+                
+                const arrayBuffer = await file.arrayBuffer();
+                const notes = parseMIDI(arrayBuffer);
+                
+                if (notes.length === 0) {
+                    throw new Error('MIDI dosyasında nota bulunamadı');
+                }
+                
+                notes.sort((a, b) => a.time - b.time);
+
+                const music = [];
+                for (let i = 0; i < notes.length; i++) {
+                    music.push(`    (${notes[i].time.toFixed(3)}, '${notes[i].note}', '${notes[i].instrument}')`);
+                }
+
+                const pythonCode = `# Dosya: ${file.name}\n# Format: (zaman_saniye, nota, enstruman)\nmusic = [\n${music.join(',\n')}\n]`;
+
+                document.getElementById('midiCodeOutput').textContent = pythonCode;
+                document.getElementById('midiOutput').classList.add('show');
+                document.getElementById('midiLoading').classList.remove('show');
+
+                const uniqueNotes = new Set(notes.map(n => n.note)).size;
+                const duration = notes[notes.length - 1].time;
+                const instrumentCounts = {};
+                notes.forEach(n => {
+                    instrumentCounts[n.instrument] = (instrumentCounts[n.instrument] || 0) + 1;
+                });
+                
+                const instrumentList = Object.entries(instrumentCounts)
+                    .map(([inst, count]) => `${inst} (${count})`)
+                    .join(', ');
+
+                document.getElementById('midiStats').style.display = 'grid';
+                document.getElementById('midiStats').innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-value">${notes.length}</div>
+                        <div class="stat-label">Toplam Nota</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${uniqueNotes}</div>
+                        <div class="stat-label">Farklı Nota</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${duration.toFixed(1)}s</div>
+                        <div class="stat-label">Süre</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${Object.keys(instrumentCounts).length}</div>
+                        <div class="stat-label">Enstrüman Sayısı</div>
+                    </div>
+                `;
+                
+                const detailsDiv = document.createElement('div');
+                detailsDiv.style.cssText = 'grid-column: 1 / -1; margin-top: 10px; padding: 15px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);';
+                detailsDiv.innerHTML = `<strong>🎼 Kullanılan Enstrümanlar:</strong><br><span style="color: #666; font-size: 14px;">${instrumentList}</span>`;
+                document.getElementById('midiStats').appendChild(detailsDiv);
+
+            } catch (error) {
+                document.getElementById('midiLoading').classList.remove('show');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Hata!',
+                    text: 'MIDI dosyası işlenirken hata oluştu: ' + error.message
+                });
+                console.error(error);
+            }
+        }
+
+        function copyMidiCode() {
+            const code = document.getElementById('midiCodeOutput').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: "top-end",
+                    showConfirmButton: false,
+                    timer: 1000,
+                    timerProgressBar: true
+                });
+                Toast.fire({
+                    icon: "success",
+                    title: "Kopyalandı!"
+                });
+            });
+        }
+        
+        // ==================== PIXEL ART EDITOR ====================
+        const pixelCanvas = document.getElementById('pixelCanvas');
+        const pixelCtx = pixelCanvas.getContext('2d', { willReadFrequently: true });
+        const colorPicker = document.getElementById('colorPicker');
+        const imageFileInput = document.getElementById('imageFileInput');
+        const scale = 13;
+        
+        pixelCanvas.style.width = (32 * scale) + 'px';
+        pixelCanvas.style.height = (32 * scale) + 'px';
+        
+        pixelCtx.fillStyle = 'white';
+        pixelCtx.fillRect(0, 0, 32, 32);
+        
+        let isDrawing = false;
+        let isErasing = false;
+
+        const MINECRAFT_COLORS = {
+            1: [233, 236, 236],
+            2: [144, 144, 144],
+            3: [77, 77, 77],
+            4: [20, 21, 25],
+            5: [96, 60, 32],
+            6: [142, 33, 33],
+            7: [225, 97, 0],
+            8: [241, 175, 21],
+            9: [94, 169, 24],
+            10: [73, 91, 36],
+            11: [21, 119, 136],
+            12: [36, 137, 199],
+            13: [45, 47, 143],
+            14: [100, 32, 156],
+            15: [169, 48, 159],
+            16: [214, 101, 143]
+        };
+
+        function getPixelPos(e) {
+            const rect = pixelCanvas.getBoundingClientRect();
+            const x = Math.floor((e.clientX - rect.left) / scale);
+            const y = Math.floor((e.clientY - rect.top) / scale);
+            return { x, y };
+        }
+
+        function drawPixel(x, y) {
+            if (x >= 0 && x < 32 && y >= 0 && y < 32) {
+                pixelCtx.fillStyle = colorPicker.value;
+                pixelCtx.fillRect(x, y, 1, 1);
+            }
+        }
+
+        function erasePixel(x, y) {
+            if (x >= 0 && x < 32 && y >= 0 && y < 32) {
+                pixelCtx.fillStyle = 'white';
+                pixelCtx.fillRect(x, y, 1, 1);
+            }
+        }
+
+        pixelCanvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        pixelCanvas.addEventListener('mousedown', (e) => {
+            const pos = getPixelPos(e);
+            if (e.button === 0) {
+                isDrawing = true;
+                isErasing = false;
+                drawPixel(pos.x, pos.y);
+            } else if (e.button === 2) {
+                isErasing = true;
+                isDrawing = false;
+                erasePixel(pos.x, pos.y);
+            }
+        });
+
+        pixelCanvas.addEventListener('mousemove', (e) => {
+            const pos = getPixelPos(e);
+            if (isDrawing) {
+                drawPixel(pos.x, pos.y);
+            } else if (isErasing) {
+                erasePixel(pos.x, pos.y);
+            }
+        });
+
+        pixelCanvas.addEventListener('mouseup', () => {
+            isDrawing = false;
+            isErasing = false;
+        });
+
+        pixelCanvas.addEventListener('mouseleave', () => {
+            isDrawing = false;
+            isErasing = false;
+        });
+
+        imageFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    pixelCtx.clearRect(0, 0, 32, 32);
+                    pixelCtx.drawImage(img, 0, 0, 32, 32);
+                    
+                    const Toast = Swal.mixin({
+                        toast: true,
+                        position: "top-end",
+                        showConfirmButton: false,
+                        timer: 1000,
+                        timerProgressBar: true
+                    });
+                    Toast.fire({
+                        icon: "success",
+                        title: "Dosya yüklendi!"
+                    });
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+            
+            e.target.value = '';
+        });
+
+        function clearCanvas() {
+            pixelCtx.fillStyle = 'white';
+            pixelCtx.fillRect(0, 0, 32, 32);
+        }
+
+        function downloadPNG() {
+            const link = document.createElement('a');
+            link.download = 'minecraft_32x32.png';
+            link.href = pixelCanvas.toDataURL();
+            link.click();
+        }
+
+        function rgbDistance(r1, g1, b1, r2, g2, b2) {
+            return Math.sqrt(
+                Math.pow(r1 - r2, 2) +
+                Math.pow(g1 - g2, 2) +
+                Math.pow(b1 - b2, 2)
+            );
+        }
+
+        function findClosestBlock(r, g, b) {
+            let minDist = Infinity;
+            let closestBlock = 1;
+            
+            for (let blockId in MINECRAFT_COLORS) {
+                const [br, bg, bb] = MINECRAFT_COLORS[blockId];
+                const dist = rgbDistance(r, g, b, br, bg, bb);
+                if (dist < minDist) {
+                    minDist = dist;
+                    closestBlock = parseInt(blockId);
+                }
+            }
+            return closestBlock;
+        }
+
+        function generateMatrix() {
+            const imageData = pixelCtx.getImageData(0, 0, 32, 32);
+            const pixels = imageData.data;
+            const matrix = [];
+            
+            for (let y = 31; y >= 0; y--) {
+                for (let x = 0; x < 32; x++) {
+                    const i = (y * 32 + x) * 4;
+                    const r = pixels[i];
+                    const g = pixels[i + 1];
+                    const b = pixels[i + 2];
+                    
+                    const blockId = findClosestBlock(r, g, b);
+                    matrix.push(blockId);
+                }
+            }
+            
+            const matrixText = 'resim_matrisi = ' + JSON.stringify(matrix, null, 0);
+            
+            navigator.clipboard.writeText(matrixText).then(() => {
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: "top-end",
+                    showConfirmButton: false,
+                    timer: 1000,
+                    timerProgressBar: true
+                });
+                Toast.fire({
+                    icon: "success",
+                    title: "Kopyalandı!"
+                });
+            }).catch(() => {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Hata!',
+                    text: 'Kopyalama başarısız!'
+                });
+            });
+        }
+    </script>
+</body>
+</html>
